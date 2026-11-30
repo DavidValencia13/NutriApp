@@ -99,7 +99,11 @@ function ListaAlimentos({ idPaciente, paciente, onContinue }) {
     try {
       const r = await agregarCanastaSugerida(idPaciente);
       const omitidosDieta = r.omitidos.filter((o) => /alergia|dieta/.test(o.motivo)).map((o) => o.nombre);
-      setAvisoCanasta(`Se agregaron ${r.agregados.length} alimentos.${omitidosDieta.length ? ` No se agregaron por alergia o dieta: ${omitidosDieta.join(", ")}.` : ""} Revisa la lista y quita o ajusta lo que no corresponda.`);
+      const fueraPresupuesto = r.omitidos.filter((o) => /presupuesto/.test(o.motivo)).length;
+      const textoPresupuesto = r.presupuesto
+        ? ` Costo semanal: $${r.costo.toFixed(2)} de $${r.presupuesto.toFixed(2)}${fueraPresupuesto ? ` (${fueraPresupuesto} alimentos más caros no entraron)` : ""}.`
+        : "";
+      setAvisoCanasta(`Se agregaron ${r.agregados.length} alimentos.${textoPresupuesto}${omitidosDieta.length ? ` No se agregaron por alergia o dieta: ${omitidosDieta.join(", ")}.` : ""}${r.aviso ? ` ${r.aviso}` : ""} Revisa la lista y quita o ajusta lo que no corresponda.`);
       await cargarAlimentos();
       cargarCobertura();
     } catch (err) {
