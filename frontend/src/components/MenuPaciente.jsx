@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { medidaCasera } from "../utils/medidaCasera";
 import { generarMenu, obtenerMenu, aprobarMenu, listarHistorialMenu, obtenerVersionMenu, generarPreparacion, guardarPreparacion, guardarBebida } from "../services/menuService";
 import { EditorPreparacion } from "./PreparacionPlato";
 import { EditorBebida, NombreConBebida, TarjetaBebida } from "./BebidaComida";
-import { CalculoRequerimiento, MacronutrientesMenu } from "./RequerimientoNutricional";
+import { CalculoRequerimiento, MacronutrientesMenu, ResumenRequerimiento } from "./RequerimientoNutricional";
 import { aplicarPreparaciones, necesitaPreparacion, separarPasos, tienePreparacion, textoMinutos } from "../utils/preparacion";
 import { listarSeguimiento } from "../services/seguimientoService";
 import { listarAlimentos, obtenerCoberturaCatalogo } from "../services/alimentoService";
@@ -296,8 +297,9 @@ function MenuPaciente({ idPaciente, paciente, presupuesto, vistaInicial = "resum
         <button type="button" className="menu-flow-back" onClick={volverDelCatalogo}>
           <ArrowLeft size={16} aria-hidden="true" /> Volver al menú semanal
         </button>
+        <ResumenRequerimiento idPaciente={idPaciente} />
         <div className="menu-flow-food-heading">
-          <span className="menu-flow-kicker">PASO 1 · ALIMENTOS</span>
+          <span className="menu-flow-kicker">PASO 2 · ALIMENTOS</span>
           <h3>Elige los alimentos disponibles</h3>
           <p>Selecciona sugerencias del catálogo o busca un alimento. Los nutrientes se consultan en USDA y USFQ; revisa la cantidad y el precio antes de guardarlo.</p>
         </div>
@@ -320,12 +322,12 @@ function MenuPaciente({ idPaciente, paciente, presupuesto, vistaInicial = "resum
         <div className="menu-flow-heading">
           <span className="menu-flow-kicker">PLANIFICACIÓN CLÍNICA</span>
           <h3>Un menú construido en orden</h3>
-          <p>Primero los alimentos disponibles; después la propuesta semanal y tu revisión profesional.</p>
+          <p>Primero el requerimiento del paciente; después los alimentos, la propuesta semanal y tu revisión profesional.</p>
         </div>
         <ol className="menu-flow-steps" aria-label="Pasos del menú semanal">
-          {["Alimentos", "Generar", "Revisar y aprobar"].map((nombre, indice) => (
-            <li key={nombre} className={indice + 1 === etapaActual ? "active" : indice + 1 < etapaActual ? "done" : ""} aria-current={indice + 1 === etapaActual ? "step" : undefined}>
-              <span>{indice + 1 < etapaActual ? <Check size={14} strokeWidth={2.8} aria-hidden="true" /> : indice + 1}</span>
+          {["Requerimiento", "Alimentos", "Generar", "Revisar y aprobar"].map((nombre, indice) => (
+            <li key={nombre} className={indice === etapaActual ? "active" : indice < etapaActual ? "done" : ""} aria-current={indice === etapaActual ? "step" : undefined}>
+              <span>{indice < etapaActual ? <Check size={14} strokeWidth={2.8} aria-hidden="true" /> : indice + 1}</span>
               {nombre}
             </li>
           ))}
@@ -339,10 +341,11 @@ function MenuPaciente({ idPaciente, paciente, presupuesto, vistaInicial = "resum
 
       {!menu && !generando && (
         <div className="menu-flow-preparation">
+          <ResumenRequerimiento idPaciente={idPaciente} etiqueta="01 · REQUERIMIENTO" />
           <section className="menu-flow-step-card">
             <span className="menu-flow-card-icon"><UtensilsCrossed size={20} aria-hidden="true" /></span>
             <div>
-              <span className="menu-flow-kicker">01 · SELECCIÓN</span>
+              <span className="menu-flow-kicker">02 · SELECCIÓN</span>
               <h4>{hayAlimentos ? `${cantidadAlimentos} alimento${cantidadAlimentos === 1 ? "" : "s"} guardado${cantidadAlimentos === 1 ? "" : "s"}` : "Elige los alimentos"}</h4>
               <p>{hayAlimentos ? "Puedes revisar cantidades, precios y nutrientes antes de generar." : "Añade alimentos del catálogo; la consulta nutricional completará los datos disponibles."}</p>
             </div>
@@ -359,7 +362,7 @@ function MenuPaciente({ idPaciente, paciente, presupuesto, vistaInicial = "resum
           <section className={`menu-flow-step-card menu-flow-generate ${!puedeGenerar ? "locked" : ""}`}>
             <span className="menu-flow-card-icon"><Sparkles size={20} aria-hidden="true" /></span>
             <div>
-              <span className="menu-flow-kicker">02 · PROPUESTA</span>
+              <span className="menu-flow-kicker">03 · PROPUESTA</span>
               <h4>Generar menú semanal</h4>
               <p>{puedeGenerar ? "La IA propondrá platos con estos alimentos. Podrás revisar cada comida antes de aprobar." : !cobertura && hayAlimentos ? "No se pudo comprobar el catálogo. Vuelve a abrir los alimentos para reintentar." : "Completa alimentos esenciales, cantidades para siete días y datos nutricionales antes de generar."}</p>
             </div>
@@ -611,7 +614,7 @@ function MenuSemanalVista({ menu, esHistorico, historial, mostrarHistorial, onTo
                 </summary>
                 <div className="weekly-meal-details">
                   {comida.descripcion && <p>{comida.descripcion}</p>}
-                  <p>{(comida.detalles || []).map((d) => `${d.nombreAlimento} ${cantidadLegible(d.cantidadUtilizada, d.unidadMedida)}`).join(" · ")}</p>
+                  <p>{(comida.detalles || []).map((d) => { const casera = medidaCasera(d.nombreAlimento, d.cantidadUtilizada, d.unidadMedida); return `${d.nombreAlimento} ${cantidadLegible(d.cantidadUtilizada, d.unidadMedida)}${casera ? ` (${casera})` : ""}`; }).join(" · ")}</p>
                   <TarjetaBebida bebida={comida.bebida} nutricion={comida.bebidaNutricion} className="my-2" />
                   <div><span>Costo estimado: ${Number(comida.costoTotal || 0).toFixed(2)}</span>{!aprobado && !esHistorico && <button type="button" onClick={() => onAjustarComida(comida)}>Ajustar comida <ArrowRight size={14} aria-hidden="true" /></button>}</div>
                 </div>

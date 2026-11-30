@@ -10,6 +10,7 @@ module.exports = (controller) => {
   // Antes de "/:id" para que "cobertura" no se interprete como un id.
   router.get("/cobertura", controller.cobertura);
   router.get("/buscar-nutricion", controller.buscarNutricion);
+  router.post("/canasta", controller.canasta); // canasta sugerida
   router.put("/:id", controller.editar);
   router.delete("/:id", controller.eliminar);
 

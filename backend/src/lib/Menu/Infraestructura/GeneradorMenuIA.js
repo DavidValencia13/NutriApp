@@ -153,6 +153,7 @@ PLATOS REALES, BIEN COMBINADOS Y BIEN REDACTADOS (lo más importante del menú):
 - "nombrePlato": nombre casero y claro para un plan nutricional, que diga cómo se prepara cada cosa y si va junto o aparte. Ej.: "Avena cocida en leche con plátano en rodajas" (no "Avena con leche y plátano"); "Pollo a la plancha con arroz y ensalada de lechuga"; "Huevos revueltos con pan y una taza de leche". Menciona todos los alimentos asignados y ninguno que no esté.
 - "descripcion": una sola frase sencilla que explique cómo se prepara y se sirve, para que el paciente sepa exactamente qué comer. Ej.: "La avena se cocina en la leche y se sirve caliente con el plátano en rodajas encima."
 - Variedad: no repitas el mismo plato en la semana; si repites un ingrediente, cambia la preparación (cocido, al horno, en sopa, salteado).
+- Variedad para que el paciente no se aburra: rota la proteína principal (no la misma en el almuerzo o la cena dos días seguidos), arma al menos 4 desayunos distintos en la semana y reparte entre los días la mayoría de los alimentos disponibles, no solo unos pocos.
 - Respeta el objetivo del paciente (bajar de peso: porciones moderadas y más verduras; aumentar músculo: más proteína).
 
 Responde SOLO con un JSON con este formato exacto, sin texto adicional:

@@ -5,9 +5,21 @@ const { normalizarPreparacion, recortarPasosIA, necesitaPreparacion, conBebida }
 // cuando el nutricionista la pide, se guarda y él la puede corregir; el
 // paciente ve la versión guardada (abrirla no gasta IA).
 class ExplicarPreparacionMenu {
-  constructor({ menuRepository, generadorPreparacion }) {
+  constructor({ menuRepository, generadorPreparacion, pacienteRepository = null }) {
     this.menuRepository = menuRepository;
     this.generadorPreparacion = generadorPreparacion;
+    this.pacienteRepository = pacienteRepository;
+  }
+
+  // Condiciones del paciente que cambian la sazón (ej. hipertensión: poca sal)
+  async _contexto(menu) {
+    if (!this.pacienteRepository || !menu?.idPaciente) return {};
+    try {
+      const p = await this.pacienteRepository.findById(menu.idPaciente);
+      return p ? { enfermedades: p.enfermedades || [], alergias: p.alergias || [], restricciones: p.restricciones || "" } : {};
+    } catch {
+      return {};
+    }
   }
 
   // Genera las que faltan (o todas con regenerar). idsComidas limita a esos
@@ -25,7 +37,7 @@ class ExplicarPreparacionMenu {
     );
     const preparaciones = {};
     if (pendientes.length > 0) {
-      const crudas = await this.generadorPreparacion.generar(pendientes);
+      const crudas = await this.generadorPreparacion.generar(pendientes, await this._contexto(menu));
       for (const comida of pendientes) {
         let preparacion = null;
         try {
@@ -67,7 +79,7 @@ class ExplicarPreparacionMenu {
     const menu = await this.menuRepository.obtenerConDetallesPorId(idMenu);
     const pendientes = (menu?.dias || []).flatMap((dia) => dia.comidas || []).filter(necesitaPreparacion);
     if (pendientes.length === 0) return;
-    const crudas = await this.generadorPreparacion.generar(pendientes);
+    const crudas = await this.generadorPreparacion.generar(pendientes, await this._contexto(menu));
     const preparaciones = {};
     for (const comida of pendientes) {
       try {

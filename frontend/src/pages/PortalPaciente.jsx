@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { medidaCasera } from "../utils/medidaCasera";
 import { CalendarDays, Check, ChartPie, ChefHat, Flame, LogOut, MessageCircle, Scale, ShoppingCart, Sun, TrendingUp, UtensilsCrossed, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { Logo } from "../components/Logo";
@@ -66,7 +67,9 @@ function numeroDiaDeHoy(menu) {
 
 function textoIngrediente(d) {
   const cantidad = cantidadLegible(d.cantidadUtilizada, d.unidadMedida);
-  return d.unidadMedida === "unidad" ? `${cantidad} × ${d.nombreAlimento}` : `${d.nombreAlimento} · ${cantidad}`;
+  // con su medida casera: "Leche · 250 ml (≈ 1 taza)"
+  const casera = medidaCasera(d.nombreAlimento, d.cantidadUtilizada, d.unidadMedida);
+  return d.unidadMedida === "unidad" ? `${cantidad} × ${d.nombreAlimento}` : `${d.nombreAlimento} · ${cantidad}${casera ? ` (${casera})` : ""}`;
 }
 
 function primerNombre(nombre = "") {

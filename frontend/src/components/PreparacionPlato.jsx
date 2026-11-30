@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { medidaCasera } from "../utils/medidaCasera";
 import { NombreConBebida } from "./BebidaComida";
 import { createPortal } from "react-dom";
 import { ArrowLeft, ArrowRight, Check, ChefHat, CupSoda, ListChecks, Plus, Timer, Trash2, UtensilsCrossed, X } from "lucide-react";
@@ -200,6 +201,7 @@ export function VistaPreparacion({ comida }) {
                     <span className="text-3xl leading-none mt-1" aria-hidden="true">{emojiDeAlimento(d.nombreAlimento)}</span>
                     <span className="text-xs font-semibold text-nutri-ink leading-tight">{d.nombreAlimento}</span>
                     <span className="text-[11px] text-gray-500">{cantidadLegible(d.cantidadUtilizada, d.unidadMedida)}</span>
+                    {medidaCasera(d.nombreAlimento, d.cantidadUtilizada, d.unidadMedida) && <span className="text-[11px] font-semibold text-[#c25e0c]">{medidaCasera(d.nombreAlimento, d.cantidadUtilizada, d.unidadMedida)}</span>}
                   </button>
                 </li>
               );

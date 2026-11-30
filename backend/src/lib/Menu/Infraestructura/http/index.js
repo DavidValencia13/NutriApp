@@ -42,6 +42,7 @@ module.exports = function registerMenuModule(app) {
   const explicarPreparacionMenu = new ExplicarPreparacionMenu({
     menuRepository: menuRepo,
     generadorPreparacion: new GeneradorPreparacionIA(pedirCompletion),
+    pacienteRepository: pacienteRepo,
   });
 
   const controller = new MenuController({

@@ -54,6 +54,7 @@ module.exports = function registerPortalModule(app) {
     completarPreparacion: new ExplicarPreparacionMenu({
       menuRepository: menuRepo,
       generadorPreparacion: new GeneradorPreparacionIA(pedirCompletion),
+    pacienteRepository: pacienteRepo,
     }),
   });
   const obtenerCumplimiento = new ObtenerCumplimientoPaciente({ menuRepository: menuRepo, marcaRepository: marcaRepo, accesoRepository: accesoRepo });

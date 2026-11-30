@@ -3,12 +3,13 @@ import {
   listarAlimentos,
   eliminarAlimento,
   obtenerCoberturaCatalogo,
+  agregarCanastaSugerida,
 } from "../services/alimentoService";
 import FormularioAlimento from "./FormularioAlimento";
 import CoberturaCatalogo from "./CoberturaCatalogo";
 import { catalogoPreparadoParaMenu } from "../utils/suficiencia";
 import { IconAlertTriangle, IconLeaf, IconSearch } from "./Icons";
-import { Apple, Beef, Layers3, Milk, Pencil, ShieldAlert, Sprout, Target, Trash2, Wallet2 } from "lucide-react";
+import { Apple, Beef, Layers3, Milk, Pencil, ShieldAlert, ShoppingBasket, Sprout, Target, Trash2, Wallet2 } from "lucide-react";
 import {
   GRUPOS_ALIMENTICIOS,
   labelGrupoAlimenticio,
@@ -57,6 +58,8 @@ function ListaAlimentos({ idPaciente, paciente, onContinue }) {
   const [busqueda, setBusqueda] = useState("");
   const [filtroGrupo, setFiltroGrupo] = useState("");
   const [verTodos, setVerTodos] = useState(false);
+  const [agregandoCanasta, setAgregandoCanasta] = useState(false);
+  const [avisoCanasta, setAvisoCanasta] = useState("");
 
   // La cobertura se recalcula en el backend a partir del catálogo completo,
   // así que hay que volver a pedirla después de cada alta/edición/baja. Falla
@@ -85,6 +88,27 @@ function ListaAlimentos({ idPaciente, paciente, onContinue }) {
     }
     cargarCobertura();
   }, [idPaciente, cargarCobertura]);
+
+  // Canasta sugerida: agrega varios alimentos comunes de una vez (variedad
+  // sin registrar uno por uno); el nutricionista quita lo que no corresponda
+  async function agregarCanasta() {
+    if (!window.confirm("Se agregarán unos 35 alimentos ecuatorianos comunes de todos los grupos, con cantidades para una semana según la meta del paciente. Se omiten los que ya tiene y los que chocan con sus alergias o su dieta. ¿Continuar?")) return;
+    setAgregandoCanasta(true);
+    setError("");
+    setAvisoCanasta("");
+    try {
+      const r = await agregarCanastaSugerida(idPaciente);
+      const omitidosDieta = r.omitidos.filter((o) => /alergia|dieta/.test(o.motivo)).map((o) => o.nombre);
+      setAvisoCanasta(`Se agregaron ${r.agregados.length} alimentos.${omitidosDieta.length ? ` No se agregaron por alergia o dieta: ${omitidosDieta.join(", ")}.` : ""} Revisa la lista y quita o ajusta lo que no corresponda.`);
+      await cargarAlimentos();
+      cargarCobertura();
+    } catch (err) {
+      setError(err.message || "No se pudo agregar la canasta");
+    } finally {
+      setAgregandoCanasta(false);
+    }
+  }
+
 
   useEffect(() => {
     let activo = true;
@@ -243,13 +267,20 @@ function ListaAlimentos({ idPaciente, paciente, onContinue }) {
       <div className="min-w-0">
         <div className="food-list-heading">
           <div><span className="food-coverage-kicker">DISPONIBILIDAD SEMANAL</span><h2>Alimentos</h2></div>
-          <button
-            onClick={abrirFormularioCrear}
-            className="food-add-button"
-          >
-            + Agregar alimento
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={agregarCanasta} disabled={agregandoCanasta} className="food-basket-button"
+              title="Agrega de una vez unos 35 alimentos ecuatorianos comunes de todos los grupos, con cantidades para la meta del paciente">
+              <ShoppingBasket size={15} aria-hidden="true" />{agregandoCanasta ? "Agregando…" : "Agregar canasta sugerida"}
+            </button>
+            <button
+              onClick={abrirFormularioCrear}
+              className="food-add-button"
+            >
+              + Agregar alimento
+            </button>
+          </div>
         </div>
+        {avisoCanasta && <p className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-800" role="status">{avisoCanasta}</p>}
 
         {error && (
           <p className="bg-red-100 text-red-700 text-sm p-2 rounded mb-3">

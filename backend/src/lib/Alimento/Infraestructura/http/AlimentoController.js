@@ -9,6 +9,7 @@ class AlimentoController {
     listarAlimentosPorPaciente,
     buscarInfoNutricional,
     evaluarCoberturaCatalogo,
+    agregarCanasta,
   }) {
     this.registrarAlimento = registrarAlimento;
     this.editarAlimento = editarAlimento;
@@ -16,6 +17,7 @@ class AlimentoController {
     this.listarAlimentosPorPaciente = listarAlimentosPorPaciente;
     this.buscarInfoNutricional = buscarInfoNutricional;
     this.evaluarCoberturaCatalogo = evaluarCoberturaCatalogo;
+    this.agregarCanasta = agregarCanasta;
   }
 
   registrar = async (req, res, next) => {
@@ -64,6 +66,15 @@ class AlimentoController {
 
       await this.eliminarAlimento.ejecutar(req.params.id, req.idPaciente);
       res.status(204).send();
+    } catch (error) {
+      this._manejarError(error, res, next);
+    }
+  };
+
+  // Canasta sugerida: varios alimentos comunes de una vez
+  canasta = async (req, res, next) => {
+    try {
+      res.status(201).json(await this.agregarCanasta.ejecutar(req.idPaciente));
     } catch (error) {
       this._manejarError(error, res, next);
     }

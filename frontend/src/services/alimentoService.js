@@ -31,6 +31,11 @@ export async function eliminarAlimento(idPaciente, idAlimento) {
 // Guía de cobertura del catálogo: qué grupos/nutrientes le faltan al paciente
 // para poder armarle una dieta balanceada. Se recalcula en el backend en cada
 // llamada, así que hay que volver a pedirla tras crear/editar/eliminar.
+// Canasta sugerida: ~35 alimentos ecuatorianos comunes de una vez
+export async function agregarCanastaSugerida(idPaciente) {
+  return await apiFetch(`/paciente/${idPaciente}/alimento/canasta`, { method: "POST", body: "{}" });
+}
+
 export async function obtenerCoberturaCatalogo(idPaciente) {
   return await apiFetch(`/paciente/${idPaciente}/alimento/cobertura`);
 }

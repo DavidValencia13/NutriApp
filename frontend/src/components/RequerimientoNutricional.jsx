@@ -179,3 +179,51 @@ export function MacronutrientesMenu({ idPaciente, resumenSemanal }) {
     </section>
   );
 }
+
+// Antes de elegir alimentos: la meta y los macros a lo ancho, para escoger
+// los alimentos sabiendo cuánto necesita el paciente
+export function ResumenRequerimiento({ idPaciente, etiqueta = "PASO 1 · REQUERIMIENTO" }) {
+  const [datos] = useRequerimiento(idPaciente);
+  if (!datos) return null;
+  const ajuste = datos.ajusteObjetivo;
+  const pasos = [
+    ["TMB", `${fmt(datos.tmb)} kcal`],
+    [`× ${coma(datos.factorActividad)} actividad`, `${fmt(datos.get)} kcal`],
+    [datos.objetivo || "Objetivo", `${ajuste > 0 ? "+" : ajuste < 0 ? "−" : "±"}${fmt(Math.abs(ajuste))} kcal`],
+  ];
+  return (
+    <section className="resumen-requerimiento">
+      <div className="resumen-requerimiento-meta">
+        <span className="menu-flow-kicker">{etiqueta}</span>
+        <p className="text-3xl font-semibold text-nutri-ink tabular leading-none mt-1">{fmt(datos.meta)} <span className="text-sm font-normal text-gray-500">kcal/día</span></p>
+        <p className="text-[11px] text-gray-500 mt-1">{datos.formula}</p>
+        <ol className="mt-2 flex flex-wrap items-center gap-1 text-[11px] text-gray-600">
+          {pasos.map(([n, v], i) => (
+            <li key={n} className="flex items-center gap-1">
+              {i > 0 && <span className="text-gray-300">→</span>}
+              <span className="rounded-full bg-surface px-2 py-0.5">{n}: <strong className="text-nutri-ink">{v}</strong></span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="resumen-requerimiento-macros">
+        <div className="flex h-2.5 rounded-full overflow-hidden mb-2" aria-hidden="true">
+          {MACROS.map((m) => <span key={m.clave} style={{ width: `${datos.macronutrientes[m.clave].porcentaje}%`, background: m.color }} />)}
+        </div>
+        <ul className="grid grid-cols-3 gap-2">
+          {MACROS.map((m) => {
+            const meta = datos.macronutrientes[m.clave];
+            return (
+              <li key={m.clave} className="rounded-lg p-2" style={{ background: m.fondo }}>
+                <p className="text-[11px] font-semibold text-gray-700">{m.nombre} · {meta.porcentaje}%</p>
+                <p className="text-lg font-semibold text-nutri-ink tabular leading-tight">{fmt(meta.gramos)} g</p>
+                <p className="text-[10px] text-gray-600">{fmt(meta.kcal)} kcal/día</p>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="text-[11px] text-gray-500 mt-2">Elige alimentos que cubran esta meta durante 7 días; la app revisa si alcanzan.</p>
+      </div>
+    </section>
+  );
+}

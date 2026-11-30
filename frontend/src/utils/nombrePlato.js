@@ -44,9 +44,24 @@ function regexPalabra(clave) {
   return r.length >= 3 ? new RegExp(`\\b${escapar(r)}(?:s|es)?\\b`, "i") : null;
 }
 
-export function mencionaAlimento(texto, nombreAlimento) {
-  const re = regexPalabra(palabraClave(nombreAlimento));
-  return re ? re.test(normalizar(texto)) : true;
+export // Otras formas de nombrar un alimento en un plato ecuatoriano
+const SINONIMOS = {
+  platano: ["verde", "bolon", "patacon", "maduro", "chifle", "tigrillo"],
+  guineo: ["banano", "platano seda"],
+  frejol: ["menestra", "poroto"],
+  lenteja: ["menestra"],
+  papa: ["llapingacho", "locro"],
+  mani: ["salsa de mani"],
+  atun: ["encebollado"],
+};
+
+function mencionaAlimento(texto, nombreAlimento) {
+  const clave = palabraClave(nombreAlimento);
+  const re = regexPalabra(clave);
+  if (!re) return true;
+  const t = normalizar(texto);
+  if (re.test(t)) return true;
+  return (SINONIMOS[raiz(clave)] || SINONIMOS[clave] || []).some((s) => new RegExp(`\\b${s}`).test(t));
 }
 
 // Reemplaza una mención de "viejo" por "nuevo" respetando mayúscula inicial.

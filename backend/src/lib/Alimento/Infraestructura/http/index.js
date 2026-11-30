@@ -1,5 +1,6 @@
 const AlimentoRoutes = require("./AlimentoRoutes");
 const AlimentoController = require("./AlimentoController");
+const AgregarCanastaSugerida = require("../../Aplicacion/AgregarCanastaSugerida");
 const verificarPropietarioPaciente = require("./verificarPropietarioPaciente");
 const AlimentoRepositoryMongo = require("../AlimentoRepositoryMongo");
 const BuscadorNutricionalUSDA = require("../BuscadorNutricionalUSDA");
@@ -35,8 +36,10 @@ module.exports = function registerAlimentoModule(app) {
     })
     : buscadorLocal;
 
+  const registrarAlimento = new RegistrarAlimento(repo);
   const controller = new AlimentoController({
-    registrarAlimento: new RegistrarAlimento(repo),
+    registrarAlimento,
+    agregarCanasta: new AgregarCanastaSugerida({ alimentoRepository: repo, pacienteRepository: pacienteRepo, registrarAlimento, buscadorLocal }),
     editarAlimento: new EditarAlimento(repo),
     eliminarAlimento: new EliminarAlimento(repo),
     listarAlimentosPorPaciente: new ListarAlimentosPorPaciente(repo),
