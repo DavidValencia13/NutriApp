@@ -13,10 +13,10 @@ const MEDIDAS = [
   { re: /aceite|vinagre/, medidas: [{ s: "cucharada", p: "cucharadas", base: 15 }, { s: "cucharadita", p: "cucharaditas", base: 5 }] },
   { re: /mantequilla de mani|crema de mani/, medidas: [{ s: "cucharada", p: "cucharadas", base: 16 }] },
   { re: /azucar|panela|miel|mermelada|mantequilla|margarina|\bsal\b|stevia|splenda/, medidas: [{ s: "cucharada", p: "cucharadas", base: 12 }, { s: "cucharadita", p: "cucharaditas", base: 4 }] },
-  { re: /leche|yogur|bebida|jugo|colada|kefir|caldo/, medidas: [{ s: "taza", p: "tazas", base: 250 }] },
+  { re: /leche|yogur|bebida|jugo|colada|kefir|caldo|\bte\b|infusion|aromatica/, medidas: [{ s: "taza", p: "tazas", base: 250 }] },
   { re: /almendra/, medidas: [{ s: "unidad", p: "unidades", base: 2.5 }] },
   { re: /\bnuez|nueces/, medidas: [{ s: "mitad de nuez", p: "mitades de nuez", base: 2.5 }] },
-  { re: /mani|semilla|chia|linaza|ajonjoli|pasa/, medidas: [{ s: "cucharada", p: "cucharadas", base: 10 }] },
+  { re: /\bmani\b|semilla|chia|linaza|ajonjoli|\bpasas?\b/, medidas: [{ s: "cucharada", p: "cucharadas", base: 10 }] },
   { re: /arroz|quinua|fideo|tallarin|pasta|spaghetti|macarron|mote|cebada/, medidas: [{ s: "taza cocido", p: "tazas cocido", base: 65 }] },
   { re: /avena|granola|cereal/, medidas: [{ s: "taza", p: "tazas", base: 80 }, { s: "cucharada", p: "cucharadas", base: 10 }] },
   { re: /lenteja|frejol|frijol|garbanzo|arveja seca|haba seca|chocho/, medidas: [{ s: "taza cocida", p: "tazas cocidas", base: 80 }] },
@@ -24,12 +24,12 @@ const MEDIDAS = [
   { re: /atun|sardina/, medidas: [{ s: "taza", p: "tazas", base: 140 }, { s: "cucharada", p: "cucharadas", base: 15 }] },
   { re: /queso|quesillo/, medidas: [{ s: "tajada", p: "tajadas", base: 30 }] },
   { re: /\bpan\b|tostada/, medidas: [{ s: "unidad", p: "unidades", base: 50 }] },
-  { re: /papa|camote|melloco/, medidas: [{ s: "papa mediana", p: "papas medianas", base: 150 }] },
+  { re: /\bpapas?\b|camote|melloco/, medidas: [{ s: "papa mediana", p: "papas medianas", base: 150 }] },
   { re: /yuca/, medidas: [{ s: "trozo mediano", p: "trozos medianos", base: 100 }] },
-  { re: /verde|maduro|platano/, medidas: [{ s: "unidad", p: "unidades", base: 250 }] },
   { re: /lechuga|espinaca|acelga|col\b|repollo|berro|rucula/, medidas: [{ s: "taza picada", p: "tazas picadas", base: 40 }] },
   { re: /brocoli|coliflor|zanahoria|tomate|pimiento|cebolla|vainita|zapallo|zambo|pepino|remolacha|choclo|arveja|haba|champinon|apio|nabo|berenjena|zuquini/, medidas: [{ s: "taza picada", p: "tazas picadas", base: 100 }] },
-  { re: /frutilla|fresa|mora|uva|pina|papaya|sandia|melon|mango|arandano|naranjilla|maracuya|guanabana/, medidas: [{ s: "taza picada", p: "tazas picadas", base: 150 }] },
+  { re: /frutilla|fresa|\bmoras?\b|\buvas?\b|\bpina\b|papaya|sandia|melon|mango|arandano|naranjilla|maracuya|guanabana/, medidas: [{ s: "taza picada", p: "tazas picadas", base: 150 }] },
+  { re: /platano|\bverde\b|maduro/, medidas: [{ s: "unidad", p: "unidades", base: 250 }] },
 ];
 
 const FRACCIONES = { 0.25: "¼", 0.5: "½", 0.75: "¾", 0.33: "⅓", 0.67: "⅔" };

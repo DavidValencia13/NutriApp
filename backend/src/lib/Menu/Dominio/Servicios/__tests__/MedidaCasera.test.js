@@ -19,3 +19,12 @@ test("medida casera: cucharas para poco aceite o azúcar; nada para lo que va po
   assert.equal(medidaCasera("Huevos", 2, "unidad"), null);
   assert.equal(medidaCasera("Alimento raro", 100, "g"), null);
 });
+
+test("medida casera: no confunde palabras parecidas (papaya/papa, pimiento verde/plátano verde)", () => {
+  assert.equal(medidaCasera("Papaya", 280, "g"), "≈ 1¾ tazas picadas");
+  assert.equal(medidaCasera("Papa", 150, "g"), "≈ 1 papa mediana");
+  assert.equal(medidaCasera("Pimiento verde", 100, "g"), "≈ 1 taza picada");
+  assert.equal(medidaCasera("Té verde", 250, "ml"), "≈ 1 taza");
+  assert.equal(medidaCasera("Plátano verde", 250, "g"), "≈ 1 unidad");
+  assert.equal(medidaCasera("Maní", 30, "g"), "≈ 3 cucharadas");
+});

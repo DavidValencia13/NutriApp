@@ -11,6 +11,7 @@ module.exports = (controller) => {
   router.get("/cobertura", controller.cobertura);
   router.get("/buscar-nutricion", controller.buscarNutricion);
   router.post("/canasta", controller.canasta); // canasta sugerida
+  router.post("/eliminar-varios", controller.eliminarVarios); // varios seleccionados o todos
   router.put("/:id", controller.editar);
   router.delete("/:id", controller.eliminar);
 

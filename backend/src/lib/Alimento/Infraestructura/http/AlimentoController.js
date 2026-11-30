@@ -71,6 +71,26 @@ class AlimentoController {
     }
   };
 
+  // Elimina varios alimentos del paciente a la vez (seleccionados o todos)
+  eliminarVarios = async (req, res, next) => {
+    try {
+      const ids = Array.isArray(req.body?.ids) ? req.body.ids.map(String).slice(0, 500) : [];
+      if (ids.length === 0) return res.status(400).json({ message: "Selecciona al menos un alimento" });
+      let eliminados = 0;
+      for (const id of ids) {
+        try {
+          await this.eliminarAlimento.ejecutar(id, req.idPaciente); // solo los de este paciente
+          eliminados++;
+        } catch {
+          // uno que ya no existe no detiene a los demás
+        }
+      }
+      res.json({ eliminados });
+    } catch (error) {
+      this._manejarError(error, res, next);
+    }
+  };
+
   // Canasta sugerida: varios alimentos comunes de una vez
   canasta = async (req, res, next) => {
     try {

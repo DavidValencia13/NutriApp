@@ -4,12 +4,13 @@ import {
   eliminarAlimento,
   obtenerCoberturaCatalogo,
   agregarCanastaSugerida,
+  eliminarVariosAlimentos,
 } from "../services/alimentoService";
 import FormularioAlimento from "./FormularioAlimento";
 import CoberturaCatalogo from "./CoberturaCatalogo";
 import { catalogoPreparadoParaMenu } from "../utils/suficiencia";
 import { IconAlertTriangle, IconLeaf, IconSearch } from "./Icons";
-import { Apple, Beef, Layers3, Milk, Pencil, ShieldAlert, ShoppingBasket, Sprout, Target, Trash2, Wallet2 } from "lucide-react";
+import { Apple, Beef, Layers3, ListChecks, Milk, Pencil, ShieldAlert, ShoppingBasket, Sprout, Target, Trash2, Wallet2 } from "lucide-react";
 import {
   GRUPOS_ALIMENTICIOS,
   labelGrupoAlimenticio,
@@ -60,6 +61,10 @@ function ListaAlimentos({ idPaciente, paciente, onContinue }) {
   const [verTodos, setVerTodos] = useState(false);
   const [agregandoCanasta, setAgregandoCanasta] = useState(false);
   const [avisoCanasta, setAvisoCanasta] = useState("");
+  // Selección para eliminar varios alimentos a la vez
+  const [seleccionando, setSeleccionando] = useState(false);
+  const [seleccion, setSeleccion] = useState(() => new Set());
+  const [eliminandoVarios, setEliminandoVarios] = useState(false);
 
   // La cobertura se recalcula en el backend a partir del catálogo completo,
   // así que hay que volver a pedirla después de cada alta/edición/baja. Falla
@@ -240,6 +245,38 @@ function ListaAlimentos({ idPaciente, paciente, onContinue }) {
   });
   const expandirLista = verTodos || busqueda.trim() || filtroGrupo;
   const alimentosVisibles = expandirLista ? alimentosFiltrados : alimentosFiltrados.slice(0, 5);
+  function alternarSeleccion(id) {
+    setSeleccion((prev) => {
+      const nueva = new Set(prev);
+      if (nueva.has(id)) nueva.delete(id); else nueva.add(id);
+      return nueva;
+    });
+  }
+
+  function salirDeSeleccion() {
+    setSeleccionando(false);
+    setSeleccion(new Set());
+  }
+
+  async function eliminarSeleccionados() {
+    const ids = [...seleccion];
+    if (ids.length === 0) return;
+    if (!window.confirm(`¿Eliminar ${ids.length} ${ids.length === 1 ? "alimento" : "alimentos"}? Esta acción no se puede deshacer.`)) return;
+    setEliminandoVarios(true);
+    setError("");
+    try {
+      const r = await eliminarVariosAlimentos(idPaciente, ids);
+      setAvisoCanasta(`Se eliminaron ${r.eliminados} ${r.eliminados === 1 ? "alimento" : "alimentos"}.`);
+      salirDeSeleccion();
+      await cargarAlimentos();
+      cargarCobertura();
+    } catch (err) {
+      setError(err.message || "No se pudieron eliminar");
+    } finally {
+      setEliminandoVarios(false);
+    }
+  }
+
   const puedeContinuar = !cargando && !cargandoCobertura && catalogoPreparadoParaMenu(cobertura, alimentos.length);
 
   return (
@@ -316,6 +353,29 @@ function ListaAlimentos({ idPaciente, paciente, onContinue }) {
                 </option>
               ))}
             </select>
+            {!seleccionando && (
+              <button type="button" onClick={() => setSeleccionando(true)} className="food-select-button">
+                <ListChecks size={15} aria-hidden="true" /> Seleccionar varios
+              </button>
+            )}
+          </div>
+        )}
+        {seleccionando && alimentos.length > 0 && (
+          <div className="food-select-bar" role="toolbar" aria-label="Eliminar varios alimentos">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input type="checkbox"
+                checked={alimentosFiltrados.length > 0 && alimentosFiltrados.every((a) => seleccion.has(a.id))}
+                onChange={(e) => setSeleccion(e.target.checked ? new Set(alimentosFiltrados.map((a) => a.id)) : new Set())} />
+              Seleccionar todos ({alimentosFiltrados.length})
+            </label>
+            <span className="text-xs text-gray-500">{seleccion.size} seleccionados</span>
+            <div className="ml-auto flex gap-2">
+              <button type="button" onClick={salirDeSeleccion} className="px-3 py-1.5 rounded-lg border border-line text-sm">Cancelar</button>
+              <button type="button" onClick={eliminarSeleccionados} disabled={seleccion.size === 0 || eliminandoVarios}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 text-white text-sm font-semibold disabled:opacity-50">
+                <Trash2 size={15} aria-hidden="true" /> {eliminandoVarios ? "Eliminando…" : `Eliminar seleccionados (${seleccion.size})`}
+              </button>
+            </div>
           </div>
         )}
 
@@ -331,7 +391,12 @@ function ListaAlimentos({ idPaciente, paciente, onContinue }) {
           <div>
             <div className={`grid gap-2 ${verTodos ? "food-list-scroll" : ""}`}>
             {alimentosVisibles.map((a) => (
-              <div key={a.id} className="food-list-item">
+              <div key={a.id} className={`food-list-item ${seleccionando && seleccion.has(a.id) ? "food-list-item-elegido" : ""}`}
+                onClick={seleccionando ? () => alternarSeleccion(a.id) : undefined}>
+                {seleccionando && (
+                  <input type="checkbox" checked={seleccion.has(a.id)} onChange={() => alternarSeleccion(a.id)} onClick={(e) => e.stopPropagation()}
+                    aria-label={`Seleccionar ${a.nombre}`} className="food-list-check" />
+                )}
                 {fotoAlimento(a.nombre)
                   ? <span className={`food-list-photo ${fotoAlimento(a.nombre)}`} aria-hidden="true" />
                   : <span className="food-list-item-icon"><IconoAlimento grupos={a.gruposAlimenticios} /></span>}
@@ -374,7 +439,7 @@ function ListaAlimentos({ idPaciente, paciente, onContinue }) {
                     <p>{a.infoNutricional.proteinas != null ? `${Number(a.infoNutricional.proteinas).toFixed(1)} g de proteína` : "Proteína sin dato"}{a.infoNutricional.fibra != null ? ` · ${Number(a.infoNutricional.fibra).toFixed(1)} g de fibra` : ""}</p>
                   </> : <><span>FICHA NUTRICIONAL</span><p>Datos pendientes: edita para consultar una fuente.</p></>}
                 </div>
-                <div className="food-list-item-actions">
+                {!seleccionando && <div className="food-list-item-actions">
                   <button
                     onClick={() => abrirFormularioEditar(a)}
                     aria-label={`Editar ${a.nombre}`}
@@ -389,7 +454,7 @@ function ListaAlimentos({ idPaciente, paciente, onContinue }) {
                   >
                     <Trash2 size={16} />
                   </button>
-                </div>
+                </div>}
               </div>
             ))}
             </div>
