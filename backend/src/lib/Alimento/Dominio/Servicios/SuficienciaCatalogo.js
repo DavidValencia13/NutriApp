@@ -110,7 +110,9 @@ function evaluarSuficiencia({ paciente, alimentos }) {
 const PORCENTAJE_ADVERTENCIA = 95;
 const PORCENTAJE_CRITICO = 75;
 
-function alertasDeSuficiencia(suficiencia) {
+const CALCIO_SIN_LACTEOS = "bebida de soya o de avena fortificada con calcio, sardinas, brócoli, fréjol o almendras (sin lácteos)";
+
+function alertasDeSuficiencia(suficiencia, { sinLacteos = false } = {}) {
   const alertas = [];
   const { calorias, proteinas, alimentosSinPeso } = suficiencia;
 
@@ -137,9 +139,9 @@ function alertasDeSuficiencia(suficiencia) {
     alertas.push({
       tipo: `cantidades_insuficientes_${m.campo}`,
       nivel: "advertencia",
-      mensaje: `Falta registrar alimentos con ${m.label}: lo registrado aporta unos ${m.disponibleDia} ${m.unidad} por día, el ${m.porcentaje}% de lo recomendado (${m.requeridoDia} ${m.unidad}). Agrega ${m.sugerencia}.`,
-      grupoSugerido: m.grupo,
-      gruposSugeridos: [m.grupo],
+      mensaje: `Falta registrar alimentos con ${m.label}: lo registrado aporta unos ${m.disponibleDia} ${m.unidad} por día, el ${m.porcentaje}% de lo recomendado (${m.requeridoDia} ${m.unidad}). Agrega ${m.campo === "calcio" && sinLacteos ? CALCIO_SIN_LACTEOS : m.sugerencia}.`,
+      grupoSugerido: m.campo === "calcio" && sinLacteos ? undefined : m.grupo,
+      gruposSugeridos: m.campo === "calcio" && sinLacteos ? [] : [m.grupo],
     });
   }
   if (alimentosSinPeso.length > 0) {

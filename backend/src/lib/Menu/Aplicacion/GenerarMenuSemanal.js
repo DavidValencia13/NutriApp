@@ -9,7 +9,7 @@ const {
 } = require("../Dominio/Servicios/CalculadoraNutricional");
 const { requerimientoCalorico, proteinaDiariaG } = require("../Dominio/Servicios/RequerimientoCalorico");
 const { completarNombre } = require("../Dominio/Servicios/NombrePlato");
-const { evaluar: evaluarCoberturaCatalogo } = require("../../Alimento/Dominio/Servicios/EvaluadorCoberturaCatalogo");
+const { evaluar: evaluarCoberturaCatalogo, motivoIncompatible } = require("../../Alimento/Dominio/Servicios/EvaluadorCoberturaCatalogo");
 
 class GenerarMenuSemanal {
   constructor({
@@ -129,6 +129,7 @@ class GenerarMenuSemanal {
           perfilParaIA.numeroComidas,
         );
         this._validarDisponibilidad(diasPersistibles, alimentosDisponibles);
+        this._validarRestricciones(diasPersistibles, paciente);
         this._validarPresupuesto(diasPersistibles, paciente);
         return { resultado, diasPersistibles };
       } catch (error) {
@@ -141,6 +142,24 @@ class GenerarMenuSemanal {
           ? `${correccionAnterior} Además: ${error.message}`
           : error.message;
         console.error(`Intento ${intento} de generación de menú falló, reintentando:`, error.message);
+      }
+    }
+  }
+
+  // Red de seguridad: ningún plato puede llevar un alimento que choque con
+  // una alergia o con la dieta vegetariana/vegana del paciente. Si la IA lo
+  // puso, se rechaza y se reintenta indicándole cuál fue.
+  _validarRestricciones(diasPersistibles, paciente) {
+    for (const dia of diasPersistibles) {
+      for (const comida of dia.comidas) {
+        for (const detalle of comida.alimentos) {
+          const motivo = motivoIncompatible(detalle.nombreAlimento, paciente);
+          if (motivo) {
+            throw new ServicioExternoError(
+              `El menú incluyó "${detalle.nombreAlimento}" en "${comida.nombrePlato}" (día ${dia.numeroDia}), que no corresponde por ${motivo}. No lo uses en ningún plato.`,
+            );
+          }
+        }
       }
     }
   }

@@ -130,6 +130,45 @@ function esPreferenciaVegetal(preferencias) {
   return valor.includes("vegetarian") || valor.includes("vegan");
 }
 
+// Alérgico o intolerante a los lácteos, o vegano: no se le sugieren
+// lácteos (ni falta el grupo); el calcio se sugiere con alternativas
+function evitaLacteos(paciente) {
+  const texto = normalizar([...(paciente?.alergias || []), paciente?.restricciones, paciente?.preferencias].join(" "));
+  return /lact|leche|vegan/.test(texto);
+}
+
+// Dieta vegetariana o vegana (texto libre en "preferencias"): qué alimentos
+// no corresponden. Vegetariano: carnes, aves, pescados y mariscos; vegano,
+// además, lácteos, huevo y miel.
+const NO_VEGETARIANO = [...new Set([
+  ...SINONIMOS_RESTRICCION.carne, ...SINONIMOS_RESTRICCION.pescado, ...SINONIMOS_RESTRICCION.mariscos,
+  "atun", "chorizo", "embutido", "chuleta", "costilla", "higado", "mondongo", "guatita", "tilapia", "corvina", "camaron",
+])];
+const NO_VEGANO = [...NO_VEGETARIANO, ...SINONIMOS_RESTRICCION.lacteos, "huevo", "miel", "manjar"];
+
+function motivoDieta(nombreAlimento, paciente) {
+  const pref = normalizar(paciente?.preferencias);
+  const vegano = pref.includes("vegan");
+  const vegetariano = vegano || pref.includes("vegetarian");
+  if (!vegetariano) return null;
+  const nombre = normalizar(nombreAlimento);
+  const termino = (vegano ? NO_VEGANO : NO_VEGETARIANO).find((t) => new RegExp(`\\b${t}(?:es|s)?\\b`).test(nombre));
+  return termino ? (vegano ? "vegana" : "vegetariana") : null;
+}
+
+// Por qué un alimento no puede ir en el menú de este paciente (alergia o
+// dieta vegetariana/vegana), o null. Lo usan la revisión del catálogo y la
+// validación del menú generado.
+function motivoIncompatible(nombreAlimento, paciente) {
+  const nombreNorm = normalizar(nombreAlimento);
+  for (const alergia of paciente?.alergias || []) {
+    if (esValorVacio(alergia)) continue;
+    if (terminosADetectar(alergia).some((t) => t && nombreNorm.includes(t))) return `alergia a ${alergia}`;
+  }
+  const dieta = motivoDieta(nombreAlimento, paciente);
+  return dieta ? `dieta ${dieta}` : null;
+}
+
 function grupoAccionable(grupo, paciente) {
   if (grupo === "proteinas" && esPreferenciaVegetal(paciente?.preferencias)) {
     return "legumbres";
@@ -212,6 +251,10 @@ function evaluar({ paciente, alimentos }) {
   let esencialesCubiertos = 0;
   for (const { grupo, label, alternativas, nivel } of GRUPOS_ESENCIALES) {
     const cantidad = contarEnGrupo(catalogo, grupo, alternativas);
+    if (grupo === "lacteos" && cantidad === 0 && evitaLacteos(paciente)) {
+      esencialesCubiertos++;
+      continue;
+    }
     if (cantidad === 0) {
       alertas.push(
         crearAlertaGrupo({ grupo, label, nivel, paciente }),
@@ -272,6 +315,21 @@ function evaluar({ paciente, alimentos }) {
     }
   }
 
+  // 4b) Alimentos que no corresponden a una dieta vegetariana o vegana.
+  // Crítico, igual que una alergia: la IA no siempre respeta la preferencia
+  // si el alimento está en el inventario (ej. atún en un menú vegetariano).
+  for (const alimento of catalogo) {
+    const dieta = motivoDieta(alimento.nombre, paciente);
+    if (dieta) {
+      alertas.push({
+        tipo: `alimento_dieta_${slug(alimento.nombre)}`,
+        nivel: "critica",
+        mensaje: `"${alimento.nombre}" no corresponde a una dieta ${dieta}. Quítalo del catálogo antes de generar el menú.`,
+        gruposSugeridos: [],
+      });
+    }
+  }
+
   // 5) Lo mismo contra las restricciones (texto libre, menos confiable que
   // una alergia declarada) → advertencia, no crítica.
   if (!esValorVacio(paciente?.restricciones)) {
@@ -314,7 +372,7 @@ function evaluar({ paciente, alimentos }) {
   // si el menú podrá cumplir su meta.
   const suficiencia = evaluarSuficiencia({ paciente, alimentos: catalogo });
   if (catalogo.length > 0) {
-    const deCantidad = alertasDeSuficiencia(suficiencia);
+    const deCantidad = alertasDeSuficiencia(suficiencia, { sinLacteos: evitaLacteos(paciente) });
     // "Ningún alimento es fuente de X" sobra si ya se avisa que falta X
     const camposConAviso = new Set(deCantidad.map((a) => a.tipo.replace("cantidades_insuficientes_", "")));
     for (let i = alertas.length - 1; i >= 0; i--) {
@@ -346,4 +404,5 @@ module.exports = {
   GRUPOS_ESENCIALES,
   terminosADetectar,
   esFuenteDe,
+  motivoIncompatible,
 };
